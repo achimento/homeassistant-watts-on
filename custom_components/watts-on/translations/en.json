@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Watts On",
+        "description": "Sign in with the account you use in the Watts On app.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The email address or username for your Watts On account.",
+          "password": "The password for your Watts On account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Watts On",
+        "description": "The credentials for {username} are no longer valid. Enter the current password.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Watts On account username.",
+          "password": "The current password for the Watts On account."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Watts On",
+        "description": "Update the credentials used to sign in to Watts On.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Watts On account username.",
+          "password": "The password for the Watts On account."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Watts On rejected the username or password.",
+      "cannot_connect": "Unable to reach Watts On. Check your connection and try again.",
+      "no_devices": "No water or heating device was found for this account in Watts On.",
+      "login_flow_changed": "The Watts On login flow changed. Update the integration before trying again.",
+      "wrong_account": "Use the same Watts On account that this integration is already configured for.",
+      "unknown": "Unexpected error while contacting Watts On."
+    },
+    "abort": {
+      "already_configured": "This Watts On account is already configured.",
+      "unique_id_mismatch": "The sign-in is for a different Watts On account."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "water_total": {
+        "name": "Water total"
+      },
+      "water_hourly": {
+        "name": "Water hourly"
+      },
+      "water_day": {
+        "name": "Water day"
+      },
+      "water_week": {
+        "name": "Water week"
+      },
+      "water_month": {
+        "name": "Water month"
+      },
+      "water_year": {
+        "name": "Water year"
+      },
+      "heating_total": {
+        "name": "Heating total"
+      },
+      "heating_hourly": {
+        "name": "Heating hourly"
+      },
+      "heating_day": {
+        "name": "Heating day"
+      },
+      "heating_week": {
+        "name": "Heating week"
+      },
+      "heating_month": {
+        "name": "Heating month"
+      },
+      "heating_year": {
+        "name": "Heating year"
+      }
+    }
+  },
+  "issues": {
+    "login_flow_changed": {
+      "title": "Watts On login flow changed",
+      "description": "Watts On changed its sign-in flow, so the integration could not authenticate. Check for an integration update or report the issue."
+    },
+    "data_format_changed": {
+      "title": "Watts On returned unexpected data",
+      "description": "The Watts On API returned data in a format this integration does not understand. Check for an integration update or report the issue."
+    },
+    "no_devices": {
+      "title": "No Watts On devices found",
+      "description": "No water or heating device was found for this Watts On account. Link your utility meter in the Watts On app and reload the integration."
+    }
+  }
+}

@@ -1,50 +1,117 @@
-# Watts On - Water & Heating Integration
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/custom-components/hacs)
+# Watts On — Home Assistant integration
 
-The `watts-on` component is a Home Assistant custom component for monitoring your personal water and heating usage from the Watts On app.
+A Home Assistant custom integration for personal water and heating consumption from the Watts On app. It talks to the same service the Watts On app uses, so it requires a Watts On account connected to your water/heating provider. There is no official public API; the client in `pywatts_on` is a reverse-engineered client and may need maintenance if Watts On changes its sign-in or API.
 
+## Installation
 
-# Installation
+### Home Assistant Marketplace (recommended)
 
+1. Open **Settings → Marketplace**.
+2. Add `https://github.com/achimento/homeassistant-watts-on` from a GitHub link if it is not already listed.
+3. Install **Watts On**.
+4. Go to **Settings → Devices & services → Add integration** and select **Watts On**.
+5. Sign in with the account you use in the Watts On app.
 
-### Manual Installation
-  1. Copy watts-on folder into your custom_components folder in your hass configuration directory.
-  2. Restart Home Assistant.
-  3. Configure the integration.
+### HACS or manual
 
+- **HACS:** add `https://github.com/achimento/homeassistant-watts-on` as a custom integration repository, install it, and restart Home Assistant.
+- **Manual:** copy `custom_components/watts-on` into your Home Assistant configuration directory and restart Home Assistant.
 
-### Installation with HACS (Home Assistant Community Store)
-Eventually this will become an official HACS integration, for now use the custom repo method.
-  1. Open HACS and click the 3 dots in upper right corner.
-  2. Type in https://github.com/achimento/homeassistant-watts-on as the name, and choose integration as the type.
-  3. Restart Home Assistant.
-  4. Add the Integration and configure.
+The integration requires Home Assistant 2026.12 or newer.
 
+## Entities
 
-### Configuration & Requirements
-- Have a user on the Watts On app created with username/password.
-- Connect Watts On to your heating and water provider using the app.
+The integration creates one device (**Watts On**) with the same sensor set for water (`m³`) and heating (`MWh`):
 
+| Sensor | Meaning | State class |
+| --- | --- | --- |
+| `sensor.watts_on_water_total` / `sensor.watts_on_heating_total` | Cumulative total consumption across all readings returned by Watts On | `total_increasing` |
+| `sensor.watts_on_water_hourly` / `sensor.watts_on_heating_hourly` | Latest hourly consumption bucket | none |
+| `sensor.watts_on_water_day` / `sensor.watts_on_heating_day` | Latest day bucket | none |
+| `sensor.watts_on_water_week` / `sensor.watts_on_heating_week` | Latest ISO week bucket | none |
+| `sensor.watts_on_water_month` / `sensor.watts_on_heating_month` | Latest month bucket | none |
+| `sensor.watts_on_water_year` / `sensor.watts_on_heating_year` | Latest year bucket | none |
 
-# Notice on integration status
+Older installations may have entity IDs with a suffix such as `_2` or different friendly names. The integration preserves the existing unique IDs so entity IDs and dashboards keep working after upgrading.
 
+The **total** sensors are the modern cumulative meters. Use them in the Energy dashboard or for long-term statistics. The hourly/day/week/month/year sensors are period summaries: they expose their latest bucket as the state and a bounded history in the `data` attribute:
 
-### Purpose
-The Purpose of this Home Assistant integration is to allow people to see their personal water and heating usage without having to rely on hardware.\
-This will not work for everyone as it relies on Watts On having an integration to your water/heating provider.\
-The concept here is that people should be able to automatically pull their water and heating data as easily as possible.\
-Generally I do not like that ones personal data is not readily available. Ideally there would be a service at some point similar to eloverblik.dk. First thought was using developer.watts.dk, but the API is severely lacking.\
-The inspiration for this project is from a specific issue from another project with a similar purpose: [homeassistant-novafos ISSUE](https://github.com/kpoppel/homeassistant-novafos/issues/10)\
-**Disclaimer:** I have tried talking to both Watts, utility comanies, etc. about access to an official api, but to no avail. As such I have ended up with a solution of reverse engineering the API for the Watts On app using a https proxy, as I had no other options of getting the data in an automated manner.
+- hourly: last 96 hours
+- day: last 35 days
+- week: last 13 weeks
+- month: last 24 months
+- year: last 5 years
 
-### Current progress
-- Azure AD PKCE Auth flow (Used in Watts On) has been automated in a private github Repo. Works with both access and refresh tokens.
-- Water and Heating data pulling has been set up and functions as expected in a private github repo
-- Cleaned up the functions and changed the structure to work with Home Assistant/HACS, slowly adding code to this repository.
-- Automatic fetch of meter ids, both heating and water
-- Add HASS Statistics sensor to allow easy graph display of usage data.
-- COMING "SOON": Add Migration based logic for version updates of the integration
-- COMING "SOON": Add sample images and example usage in the readme
-- COMING "SOON": Add tests for robustness
-- COMING "SOON": Add Validation during config flow set up.
-- Maybe more?
+Keeping the attributes bounded avoids Home Assistant's 16 KB recorder state-attribute limit. The hourly attribute entries use `{"hour": ISO8601, "value": number}`; the other period sensors use `{"date": "YYYY-MM-DD", "value": number}`, with `month`/`year` added for monthly/yearly entries. Buckets use Home Assistant's configured time zone, so day boundaries follow local time and daylight saving changes.
+
+The total sensors expose a `last_reading` timestamp. Values are rounded to three decimals to match the display precision.
+
+## Migrating from the old YAML `command_line` sensors
+
+Earlier setups used `/config/scripts/watts.py` and `command_line` sensors named `sensor.watts_water_*` / `sensor.watts_heating_*`. Those are not created by this integration. After moving dashboards to the integration sensors above:
+
+1. Update any dashboard or template that still references `sensor.watts_water_*` or `sensor.watts_heating_*` to use the integration entities (use the `_hourly` sensor for the 48-hour graph).
+2. Remove the `command_line` entries from `configuration.yaml`.
+3. Remove the legacy scripts (`/config/scripts/watts.py` and `/config/scripts/watts_api.py`) if nothing else uses them. They contained plaintext account credentials and are no longer needed.
+
+## Updating
+
+The Marketplace creates an update entity for the repository. Updates come from GitHub releases, so maintainers should:
+
+1. Bump `custom_components/watts-on/manifest.json` `version`.
+2. Open and merge a pull request.
+3. Publish a GitHub release with the same version as the tag (for example `v0.2.0`).
+4. After the Marketplace refresh, update **Watts On** from **Settings → Updates** and restart Home Assistant so the custom component Python modules reload.
+
+If no GitHub release exists, the Marketplace falls back to the latest commit on the default branch and shows a commit SHA as the version. Releases plus matching manifest versions are preferred so users can see and roll back clear versions.
+
+After updating, verify:
+
+- the `watts-on` config entry is loaded;
+- the total and period sensors have recent values and attributes are below the recorder limit;
+- no repair issues are open;
+- no `custom_components.watts-on` errors appear in the Home Assistant logs.
+
+Existing config entries are migrated automatically (config entry version 2 adds a stable account unique ID).
+
+## Troubleshooting
+
+- **Invalid credentials:** the integration starts a reauthentication flow. Enter the current password for the same account; reconfigure is also available from the integration menu for credential changes.
+- **Login flow changed:** the reverse-engineered sign-in flow no longer matched. Check for an integration update or open an issue.
+- **Unexpected data format:** the API returned an unknown payload shape. Check for an update or open an issue.
+- **No devices:** link your utility meter to the account in the Watts On app, then reload the integration.
+- **Diagnostics:** download diagnostics from the integration page. Username, password, tokens, and device IDs are redacted; only series lengths, totals, timestamps, and coordinator status are included.
+
+## Development
+
+```
+custom_components/watts-on/
+  __init__.py          config entry lifecycle and migration
+  config_flow.py       user, reauth and reconfigure flows
+  const.py             entity descriptions and history limits
+  coordinator.py       coordinator, error mapping and token persistence
+  diagnostics.py       redacted diagnostics
+  model.py             shared types
+  sensor.py            sensor entities
+  pywatts_on/          API client, login flow, exceptions and summarisation
+  translations/en.json user-facing strings
+tests/                 unit tests for API helpers, flows, entities, diagnostics
+```
+
+Run locally:
+
+```sh
+python -m pip install -r requirements_test.txt ruff
+ruff check .
+ruff format --check .
+pytest -q
+```
+
+CI runs the same lint, formatting, and test checks on every pull request and on pushes to `main`.
+
+## Security and limitations
+
+- Credentials and OAuth tokens are stored by Home Assistant in the config entry; tokens are refreshed automatically and persisted back to the entry. They are never logged by this integration or included in diagnostics.
+- The API is reverse-engineered and has no automated upstream contract. Account/API changes are detected as login-flow or data-format repair issues rather than silent failures.
+- Each account currently exposes the first water and first heating device returned by Watts On. Multiple meters per account are not supported yet.
+- The integration polls every 30 minutes, which matches the hourly data cadence. It does not add extra polling options.
